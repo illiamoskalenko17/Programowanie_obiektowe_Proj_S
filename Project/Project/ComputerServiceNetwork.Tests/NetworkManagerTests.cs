@@ -1,96 +1,60 @@
 ﻿using ComputerServiceNetwork.DAL;
 using ComputerServiceNetwork.dataModel;
-using ComputerServiceNetwork.Logic;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using ComputerServiceNetwork.Logic.Abstractions;
 
-namespace ComputerServiceNetwork.Tests {
-    public class NetworkManagerTests {
-        private NetworkManager CreateManagerWithSampleData() {
-            var centerRepo = new InMemoryRepository<ServiceCenter>(c => c.Id);
-            var orderRepo = new InMemoryRepository<Order>(o => o.Id);
-            var userRepo = new InMemoryRepository<User>(u => u.Id);
+namespace ComputerServiceNetwork.Tests
+{
+    public class NetworkManagerTests
+    {
+        private readonly INetworkService _networkService;
+        private readonly ServiceNetworkDbContext _context;
 
-            var client = new Client { Id = 1, FullName = "Jan Kowalski" };
-            var tech1 = new Technician { Id = 2, FullName = "Piotr Nowak", Specialization = "Laptops" };
-            var tech2 = new Technician { Id = 3, FullName = "Anna Zielinska", Specialization = "GPU" };
-
-            userRepo.Add(client);
-            userRepo.Add(tech1);
-            userRepo.Add(tech2);
-
-            var ram = new SparePart { Id = 1, Name = "DDR5", Price = 250m, QuantityInStock = 5 };
-
-            orderRepo.Add(new Order {
-                Id = 101,
-                Client = client,
-                Technician = tech1,
-                Device = new Device { Id = 1, Model = "Legion 5", Type = DeviceType.Laptop },
-                LaborCost = 150m,
-                Status = OrderStatus.Closed,
-                UsedParts = new List<SparePart> { ram }
-            });
-
-            orderRepo.Add(new Order {
-                Id = 102,
-                Client = client,
-                Technician = tech2,
-                Device = new Device { Id = 2, Model = "RTX 4060", Type = DeviceType.GPU },
-                LaborCost = 200m,
-                Status = OrderStatus.InProgress
-            });
-
-            return new NetworkManager(centerRepo, orderRepo, userRepo);
+        public NetworkManagerTests(INetworkService networkService, ServiceNetworkDbContext context)
+        {
+            _networkService = networkService;
+            _context = context;
+            _context.SeedTestData();
         }
 
         [Fact]
-        public void GetAverageOrderCost_ShouldReturnCorrectAverage() {
-            // Arrange
-            var manager = CreateManagerWithSampleData();
-
-            // Act (Order 101 = 150 + 250 = 400; Order 102 = 200; Average = 300)
-            var average = manager.GetAverageOrderCost();
+        public void GetAverageOrderCost_ShouldReturnCorrectAverage()
+        {
+            // Act (Order 1 = 150 + 250 = 400; Order 2 = 200; Average = 300)
+            var average = _networkService.GetAverageOrderCost();
 
             // Assert
             Assert.Equal(300m, average);
         }
 
         [Fact]
-        public void GetCompletedTotalRevenue_ShouldSumOnlyClosedOrders() {
-            // Arrange
-            var manager = CreateManagerWithSampleData();
-
-            // Act (Only Order 101 is Closed -> 400 PLN)
-            var revenue = manager.GetCompletedTotalRevenue();
+        public void GetCompletedTotalRevenue_ShouldSumOnlyClosedOrders()
+        {
+            // Act (Only Order 1 is Closed -> 400 PLN)
+            var revenue = _networkService.GetCompletedTotalRevenue();
 
             // Assert
             Assert.Equal(400m, revenue);
         }
 
         [Fact]
-        public void RegisterOrder_NegativeLaborCost_ShouldThrowArgumentException() {
+        public void RegisterOrder_NegativeLaborCost_ShouldThrowArgumentException()
+        {
             // Arrange
-            var manager = CreateManagerWithSampleData();
-            var invalidOrder = new Order { Id = 999, LaborCost = -50m };
+            var invalidOrder = new Order { LaborCost = -50m };
 
             // Act & Assert
-            Assert.Throws<ArgumentException>(() => manager.RegisterOrder(invalidOrder));
+            Assert.Throws<ArgumentException>(() => _networkService.RegisterOrder(invalidOrder));
         }
 
         [Fact]
-        public void GetAllOrderDtos_ShouldMapEntitiesToFlatDtos() {
-            // Arrange
-            var manager = CreateManagerWithSampleData();
-
+        public void GetAllOrderDtos_ShouldMapEntitiesToFlatDtos()
+        {
             // Act
-            var dtos = manager.GetAllOrderDtos();
+            var dtos = _networkService.GetAllOrderDtos();
 
             // Assert
             Assert.Equal(2, dtos.Count);
-            Assert.Contains(dtos, d => d.Id == 101 && d.ClientName == "Jan Kowalski" && d.TotalCost == 400m);
+            Assert.Contains(dtos, d => d.ClientName == "Jan Kowalski" && d.TotalCost == 400m);
         }
     }
 }

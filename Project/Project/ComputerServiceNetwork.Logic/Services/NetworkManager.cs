@@ -2,9 +2,10 @@
 using ComputerServiceNetwork.dataModel;
 using ComputerServiceNetwork.DTO;
 using ComputerServiceNetwork.Extensions;
+using ComputerServiceNetwork.Logic.Abstractions;
 
 namespace ComputerServiceNetwork.Logic {
-    public class NetworkManager {
+    public class NetworkManager :  INetworkService{
         private readonly IRepository<ServiceCenter> _centerRepo;
         private readonly IRepository<Order> _orderRepo;
         private readonly IRepository<User> _userRepo;

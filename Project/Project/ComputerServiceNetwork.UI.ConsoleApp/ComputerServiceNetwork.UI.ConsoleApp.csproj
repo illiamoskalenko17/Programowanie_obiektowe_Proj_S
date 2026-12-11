@@ -8,6 +8,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.23">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.23" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ComputerServiceNetwork.DAL\ComputerServiceNetwork.DAL.csproj" />
     <ProjectReference Include="..\ComputerServiceNetwork.DTO\ComputerServiceNetwork.DTO.csproj" />
     <ProjectReference Include="..\ComputerServiceNetwork.Logic\ComputerServiceNetwork.Logic.csproj" />
   </ItemGroup>
